@@ -1,7 +1,7 @@
 """Rigid body world. Positions are in simulation units, angles in radians."""
 
 from dataclasses import dataclass
-from math import cos, sin, atan
+from math import atan, cos, sin, tau
 
 import numpy as np
 import pymunk as pm
@@ -25,6 +25,7 @@ class Trial:
 
 class World:
     def __init__(self, terrain="flat"):
+        self.tick = 0
         self.grade = GRADES[terrain]
         space = self.space = pm.Space()
         space.gravity = (0, -9.81)
@@ -56,13 +57,13 @@ class World:
                 -cos(leg.angle) * LENGTH / 2,
             )
             shape = pm.Segment(leg, (0, -LENGTH / 2), (0, LENGTH / 2), 0.09)
-            shape.friction = 1.3
+            shape.friction = 1.0
             shape.collision_type = i + 2
             shape.filter = pm.ShapeFilter(group=1)
             pivot = pm.PivotJoint(body, leg, hip)
-            limit = pm.RotaryLimitJoint(body, leg, -1.05, 1.05)
+            limit = pm.RotaryLimitJoint(body, leg, -0.6, 0.6)
             motor = pm.SimpleMotor(body, leg, 0)
-            motor.max_force = 4.0
+            motor.max_force = 22.0
             space.add(leg, shape, pivot, limit, motor)
             self.legs.append(leg)
             self.motors.append(motor)
@@ -71,26 +72,28 @@ class World:
             space.on_collision(
                 1,
                 i + 2,
-                begin=lambda *_, k=i: flags.__setitem__(k, 1),
-                separate=lambda *_, k=i: flags.__setitem__(k, 0),
+                begin=lambda *_, k=i, flags=flags: flags.__setitem__(k, 1),
+                separate=lambda *_, k=i, flags=flags: flags.__setitem__(k, 0),
             )
 
     def observe(self):
         b = self.body
         a, c = self.legs
+        phase = tau * 1.0 * self.tick / RATE
         return np.array(
             [
                 b.angle,
                 b.angular_velocity / 6,
-                (a.angle - b.angle) / 1.05,
-                (c.angle - b.angle) / 1.05,
-                (a.angular_velocity - b.angular_velocity) / 6,
-                (c.angular_velocity - b.angular_velocity) / 6,
+                (a.angle - b.angle) / 0.6,
+                (c.angle - b.angle) / 0.6,
+                sin(phase),
+                cos(phase),
                 *self.touch,
             ]
         ).clip(-1, 1)
 
     def advance(self, action):
+        self.tick += 1
         for motor, u in zip(self.motors, action, strict=True):
             motor.rate = -5 * max(-1, min(1, float(u)))
         for _ in range(SUBSTEPS):

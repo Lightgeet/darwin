@@ -1,6 +1,7 @@
 import numpy as np
-from engine.network import SIZE, pack, unpack, controller
-from engine.physics import World, simulate, RATE
+
+from engine.network import SIZE, controller, pack, unpack
+from engine.physics import RATE, World, simulate
 
 
 def test_genome_and_bounded_controls():

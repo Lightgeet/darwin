@@ -1,0 +1,95 @@
+"""Train from the command line or import generations in a worker."""
+
+import argparse
+import json
+from pathlib import Path
+from typing import Literal
+from uuid import uuid4
+
+import numpy as np
+from pydantic import BaseModel, ConfigDict, Field
+
+from .evolution import breed, initialize
+from .fitness import fitness
+from .network import controller
+from .physics import GRADES, RATE, simulate
+
+
+class Config(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    seed: int = Field(7, ge=0, le=2**32 - 1)
+    population: int = Field(40, ge=4, le=100)
+    generations: int = Field(20, ge=1, le=100)
+    seconds: int = Field(15, ge=1, le=30)
+    mutation: float = Field(0.1, ge=0, le=1)
+    method: Literal["mutation", "crossover", "random"] = "mutation"
+    terrain: Literal["flat", "slope"] = "flat"
+
+
+def replay(genome, cfg, terrain):
+    trial = simulate(controller(genome), cfg.seconds, terrain, record=True)
+    return {
+        "terrain": terrain,
+        "grade": GRADES[terrain],
+        "fps": RATE,
+        "frames": trial.frames,
+        "distance": trial.distance,
+        "seconds": trial.seconds,
+        "fell": trial.fell,
+        "effort": trial.effort,
+        "score": fitness(trial),
+    }
+
+
+def generations(cfg, stop=None):
+    rng = np.random.default_rng(cfg.seed)
+    pop = initialize(rng, cfg.population)
+    for gen in range(1, cfg.generations + 1):
+        scores = np.empty(cfg.population)
+        for i, g in enumerate(pop):
+            if stop is not None and stop.is_set():
+                return
+            scores[i] = fitness(simulate(controller(g), cfg.seconds, cfg.terrain))
+        winner = scores.argmax()
+        genome = pop[winner]
+        yield {
+            "generation": gen,
+            "best": float(scores[winner]),
+            "mean": float(scores.mean()),
+            "genome": genome.tolist(),
+            "replay": replay(genome, cfg, cfg.terrain),
+        }
+        if cfg.method == "random":
+            pop = initialize(rng, cfg.population)
+        else:
+            pop = breed(pop, scores, rng, cfg.mutation, cfg.method == "crossover")
+
+
+def run(cfg, directory, stop=None):
+    directory.mkdir(parents=True, exist_ok=False)
+    (directory / "config.json").write_text(cfg.model_dump_json(indent=2))
+    with (directory / "generations.jsonl").open("w") as log:
+        for row in generations(cfg, stop):
+            log.write(json.dumps(row, separators=(",", ":")) + "\n")
+            log.flush()
+            yield row
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name, field in Config.model_fields.items():
+        parser.add_argument(
+            "--" + name, type=type(field.default), default=field.default
+        )
+    cfg = Config(**vars(parser.parse_args()))
+    path = Path("runs") / uuid4().hex
+    print("Writing", path, flush=True)
+    for row in run(cfg, path):
+        print(
+            f"Generation {row['generation']:3}  best {row['best']:7.3f}  mean {row['mean']:7.3f}  distance {row['replay']['distance']:7.3f}",
+            flush=True,
+        )
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,152 @@
+[
+  {
+    "seed": 101,
+    "method": "mutation",
+    "generation": 19,
+    "score": 12.092384842302122,
+    "distance": 11.352552317558816,
+    "fell": false,
+    "slope_distance": 6.521235219339183,
+    "slope_fell": false
+  },
+  {
+    "seed": 101,
+    "method": "random",
+    "generation": 9,
+    "score": 9.79700592641797,
+    "distance": 9.053262111916556,
+    "fell": false,
+    "slope_distance": 6.956992835833065,
+    "slope_fell": false
+  },
+  {
+    "seed": 101,
+    "method": "crossover",
+    "generation": 18,
+    "score": 15.174311044521119,
+    "distance": 14.43503169444885,
+    "fell": false,
+    "slope_distance": 11.426636093808195,
+    "slope_fell": false
+  },
+  {
+    "seed": 102,
+    "method": "mutation",
+    "generation": 20,
+    "score": 12.112226376705554,
+    "distance": 11.371134083979435,
+    "fell": false,
+    "slope_distance": 9.405688682837074,
+    "slope_fell": false
+  },
+  {
+    "seed": 102,
+    "method": "random",
+    "generation": 8,
+    "score": 14.721572194076359,
+    "distance": 13.979733912627902,
+    "fell": false,
+    "slope_distance": 11.651919150620767,
+    "slope_fell": false
+  },
+  {
+    "seed": 102,
+    "method": "crossover",
+    "generation": 18,
+    "score": 14.023977505653203,
+    "distance": 13.281325906974118,
+    "fell": false,
+    "slope_distance": 3.6914526712571094,
+    "slope_fell": true
+  },
+  {
+    "seed": 103,
+    "method": "mutation",
+    "generation": 18,
+    "score": 12.8051570054784,
+    "distance": 12.063259078677273,
+    "fell": false,
+    "slope_distance": -0.9007494983492286,
+    "slope_fell": true
+  },
+  {
+    "seed": 103,
+    "method": "random",
+    "generation": 19,
+    "score": 12.079440890687932,
+    "distance": 11.33851969641219,
+    "fell": false,
+    "slope_distance": 0.04263468673123903,
+    "slope_fell": true
+  },
+  {
+    "seed": 103,
+    "method": "crossover",
+    "generation": 18,
+    "score": 13.869123085826885,
+    "distance": 13.127953659736923,
+    "fell": false,
+    "slope_distance": 11.486884167123252,
+    "slope_fell": false
+  },
+  {
+    "seed": 104,
+    "method": "mutation",
+    "generation": 19,
+    "score": 11.313636345026074,
+    "distance": 10.573449107497703,
+    "fell": false,
+    "slope_distance": 9.124354753964361,
+    "slope_fell": false
+  },
+  {
+    "seed": 104,
+    "method": "random",
+    "generation": 16,
+    "score": 11.353552091328568,
+    "distance": 10.613561846975399,
+    "fell": false,
+    "slope_distance": 9.39388035180909,
+    "slope_fell": false
+  },
+  {
+    "seed": 104,
+    "method": "crossover",
+    "generation": 16,
+    "score": 14.24798763065435,
+    "distance": 13.509844092529756,
+    "fell": false,
+    "slope_distance": 11.483450549044303,
+    "slope_fell": false
+  },
+  {
+    "seed": 105,
+    "method": "mutation",
+    "generation": 20,
+    "score": 11.909910346906392,
+    "distance": 11.16790467991566,
+    "fell": false,
+    "slope_distance": 3.4077277627952114,
+    "slope_fell": true
+  },
+  {
+    "seed": 105,
+    "method": "random",
+    "generation": 20,
+    "score": 12.310368112484426,
+    "distance": 11.570574169343505,
+    "fell": false,
+    "slope_distance": 10.353896542716186,
+    "slope_fell": false
+  },
+  {
+    "seed": 105,
+    "method": "crossover",
+    "generation": 20,
+    "score": 15.354223138082737,
+    "distance": 14.617452440207051,
+    "fell": false,
+    "slope_distance": 12.410611344643335,
+    "slope_fell": false
+  }
+]
