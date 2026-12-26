@@ -1,7 +1,7 @@
 """Rigid body world. Positions are in simulation units, angles in radians."""
 
-from dataclasses import dataclass
-from math import atan, cos, sin, tau
+from dataclasses import dataclass, field
+from math import atan, cos, hypot, sin, tau
 
 import numpy as np
 import pymunk as pm
@@ -21,11 +21,57 @@ class Trial:
     fell: bool
     effort: float
     frames: list
+    motion: dict = field(default_factory=dict)
+
+
+class Motion:
+    """Read-only instruments for recorded trials. Never used in selection."""
+
+    def __init__(self, grade, seconds):
+        self.grade = grade
+        self.midpoint = seconds * HZ // 2
+        self.mid_x = None
+        self.steps = self.air = self.both = self.switches = 0
+        self.previous_single = None
+        self.slip_sum = 0.0
+        self.contacts = 0
+
+    def contact(self, arbiter, _space, _data):
+        # Registered as (floor, leg), so point_b is on the moving capsule.
+        leg = arbiter.shapes[1].body
+        for point in arbiter.contact_point_set.points:
+            velocity = leg.velocity_at_world_point(point.point_b)
+            tangent = (velocity.x + self.grade * velocity.y) / hypot(1, self.grade)
+            self.slip_sum += abs(tangent)
+            self.contacts += 1
+
+    def sample(self, touch, body):
+        self.steps += 1
+        if self.steps == self.midpoint:
+            self.mid_x = body.position.x
+        if not any(touch):
+            self.air += 1
+        elif all(touch):
+            self.both += 1
+        else:
+            if self.previous_single is not None and self.previous_single != touch[0]:
+                self.switches += 1
+            self.previous_single = touch[0]
+
+    def summary(self, distance):
+        return {
+            "airborne_fraction": self.air / self.steps,
+            "both_contact_fraction": self.both / self.steps,
+            "support_switches": self.switches,
+            "slip_speed": self.slip_sum / self.contacts if self.contacts else None,
+            "late_distance": distance - self.mid_x if self.mid_x is not None else 0.0,
+        }
 
 
 class World:
-    def __init__(self, terrain="flat"):
+    def __init__(self, terrain="flat", *, motion=None):
         self.tick = 0
+        self.motion = motion
         self.grade = GRADES[terrain]
         space = self.space = pm.Space()
         space.gravity = (0, -9.81)
@@ -74,6 +120,7 @@ class World:
                 i + 2,
                 begin=lambda *_, k=i, flags=flags: flags.__setitem__(k, 1),
                 separate=lambda *_, k=i, flags=flags: flags.__setitem__(k, 0),
+                post_solve=motion.contact if motion else None,
             )
 
     def observe(self):
@@ -98,6 +145,8 @@ class World:
             motor.rate = -5 * max(-1, min(1, float(u)))
         for _ in range(SUBSTEPS):
             self.space.step(1 / HZ)
+            if self.motion:
+                self.motion.sample(self.touch, self.body)
 
     def frame(self):
         return [
@@ -113,7 +162,8 @@ class World:
 
 
 def simulate(policy, seconds=15, terrain="flat", record=False):
-    world = World(terrain)
+    motion = Motion(GRADES[terrain], seconds) if record else None
+    world = World(terrain, motion=motion)
     frames = [world.frame()] if record else []
     effort = 0.0
     for tick in range(1, seconds * RATE + 1):
@@ -126,4 +176,6 @@ def simulate(policy, seconds=15, terrain="flat", record=False):
         fell = y - x * world.grade < 0.62 or abs(world.body.angle) > 1.25
         if fell:
             break
-    return Trial(x, tick / RATE, fell, effort, frames)
+    return Trial(
+        x, tick / RATE, fell, effort, frames, motion.summary(x) if motion else {}
+    )

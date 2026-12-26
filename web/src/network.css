@@ -1,0 +1,42 @@
+.neural { margin-top:20px; padding:22px 24px; font-variant-numeric:tabular-nums }
+.neural > p { margin-top:12px }
+.neural-head { gap:8px; flex-wrap:wrap }
+.neural-layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(258px,1fr); align-items:center; gap:32px; margin:24px 0 }
+.neural-plot { padding:0 98px }
+.neural-columns { position:relative; height:40px; font-weight:600; font-size:13px }
+.neural-columns span { position:absolute; transform:translateX(-50%) }
+.neural-columns span:nth-child(2) { left:50% }
+.neural-columns span:last-child { left:100% }
+.neural-field { position:relative; height:264px; margin-bottom:12px }
+.neural-field svg { width:100%; height:100%; position:absolute; pointer-events:none }
+.neural-dot { position:absolute; width:24px; height:24px; transform:translate(-50%,-50%); border-radius:50%; font-size:12px; font-weight:480; color:var(--dim) }
+.neural-dot::before,.neural-dot i { content:""; position:absolute; inset:4px; border:1px solid var(--tone); border-radius:50%; background:white }
+.neural-dot i { inset:5px; background:var(--tone) }
+.neural-dot:hover::before,.neural-dot[aria-pressed=true]::before { outline:2px solid #142138; outline-offset:2px }
+.neural-dot span { position:absolute; white-space:nowrap }
+.neural-dot.layer-0 span { right:calc(100% + 5px) }
+.neural-dot.layer-2 span { left:calc(100% + 5px) }
+.neural-info { background:#f6f8fc; padding:20px; border-radius:12px; font-size:13px }
+.neural-info strong { font-size:19px; letter-spacing:-.4px }
+.neural-scale { position:relative; height:6px; margin:12px 0 23px; background:#dfe6f0; border-radius:6px }
+.neural-scale::after { content:""; position:absolute; left:50%; top:-3px; width:1px; height:12px; background:#73849b }
+.neural-scale i { display:block; height:100%; position:absolute; border-radius:6px }
+.neural-info label { display:grid; font-weight:550; gap:7px }
+.neural-info select { width:100%; min-width:0; border:1px solid #cad3e0; border-radius:7px; padding:9px; background:white; font-weight:450 }
+.neural-info dl { gap:11px; font-size:13px }
+.neural-help,.neural-help span { display:flex; gap:18px; align-items:center; font-size:12px; color:var(--dim) }
+.neural-help span { gap:6px; white-space:nowrap }
+.neural-help i { width:9px; height:9px; border-radius:50%; background:#255cf1 }
+.neural-help i+i { margin-left:6px; background:#0da38c }
+@media(max-width:850px){
+  .neural { margin-top:16px; padding:18px }
+  .neural-layout { grid-template-columns:1fr; gap:20px; margin:20px 0 15px }
+  .neural-help { display:grid; gap:9px }
+}
+@media(max-width:480px){
+  .neural { padding:15px }
+  .neural-plot { padding:0 79px }
+  .neural-dot { font-size:11px }
+  .neural-dot.layer-0 span { right:100% }
+  .neural-dot.layer-2 span { left:100% }
+}

@@ -9,7 +9,7 @@ from uuid import uuid4
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
-from .evolution import breed, initialize
+from .evolution import breed, diversity, initialize
 from .fitness import fitness
 from .network import controller
 from .physics import GRADES, RATE, simulate
@@ -22,17 +22,24 @@ class Config(BaseModel):
     generations: int = Field(20, ge=1, le=100)
     seconds: int = Field(15, ge=1, le=30)
     mutation: float = Field(0.1, ge=0, le=1)
+    crossover_rate: float = Field(1.0, ge=0, le=1)
+    clock: bool = True
     method: Literal["mutation", "crossover", "random"] = "mutation"
     terrain: Literal["flat", "slope"] = "flat"
 
 
 def replay(genome, cfg, terrain):
-    trial = simulate(controller(genome), cfg.seconds, terrain, record=True)
+    trace = []
+    policy = controller(genome, clock=cfg.clock, trace=trace)
+    trial = simulate(policy, cfg.seconds, terrain, record=True)
     return {
         "terrain": terrain,
         "grade": GRADES[terrain],
         "fps": RATE,
         "frames": trial.frames,
+        # Row i moves frame i to frame i+1. Rounding only affects the log.
+        "activations": np.round(trace, 6).tolist(),
+        "motion": trial.motion,
         "distance": trial.distance,
         "seconds": trial.seconds,
         "fell": trial.fell,
@@ -49,20 +56,29 @@ def generations(cfg, stop=None):
         for i, g in enumerate(pop):
             if stop is not None and stop.is_set():
                 return
-            scores[i] = fitness(simulate(controller(g), cfg.seconds, cfg.terrain))
+            policy = controller(g, clock=cfg.clock)
+            scores[i] = fitness(simulate(policy, cfg.seconds, cfg.terrain))
         winner = scores.argmax()
         genome = pop[winner]
         yield {
             "generation": gen,
             "best": float(scores[winner]),
             "mean": float(scores.mean()),
+            "diversity": diversity(pop, clock=cfg.clock),
             "genome": genome.tolist(),
             "replay": replay(genome, cfg, cfg.terrain),
         }
         if cfg.method == "random":
             pop = initialize(rng, cfg.population)
         else:
-            pop = breed(pop, scores, rng, cfg.mutation, cfg.method == "crossover")
+            pop = breed(
+                pop,
+                scores,
+                rng,
+                cfg.mutation,
+                cfg.method == "crossover",
+                cfg.crossover_rate,
+            )
 
 
 def run(cfg, directory, stop=None):
@@ -78,8 +94,17 @@ def run(cfg, directory, stop=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name, field in Config.model_fields.items():
+        if isinstance(field.default, bool):
+            parser.add_argument(
+                "--" + name,
+                action=argparse.BooleanOptionalAction,
+                default=field.default,
+            )
+            continue
         parser.add_argument(
-            "--" + name, type=type(field.default), default=field.default
+            "--" + name.replace("_", "-"),
+            type=type(field.default),
+            default=field.default,
         )
     cfg = Config(**vars(parser.parse_args()))
     path = Path("runs") / uuid4().hex
