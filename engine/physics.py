@@ -1,7 +1,7 @@
 """Rigid body world. Positions are in simulation units, angles in radians."""
 
 from dataclasses import dataclass, field
-from math import atan, cos, hypot, sin, tau
+from math import atan, cos, hypot, isfinite, sin, tau
 
 import numpy as np
 import pymunk as pm
@@ -10,6 +10,7 @@ HZ = 60
 SUBSTEPS = 3
 RATE = HZ // SUBSTEPS
 GRADES = {"flat": 0.0, "slope": 0.06}
+DEFAULT_FRICTION = 1.15
 HIPS = (-0.38, 0.38)
 LENGTH = 0.95
 
@@ -25,7 +26,7 @@ class Trial:
 
 
 class Motion:
-    """Read-only instruments for recorded trials. Never used in selection."""
+    """Measure movement for replays and optional slip-aware selection."""
 
     def __init__(self, grade, seconds):
         self.grade = grade
@@ -69,7 +70,9 @@ class Motion:
 
 
 class World:
-    def __init__(self, terrain="flat", *, motion=None):
+    def __init__(self, terrain="flat", *, motion=None, friction=DEFAULT_FRICTION):
+        if not isfinite(friction) or not 0.1 <= friction <= 2:
+            raise ValueError("Floor friction must be between 0.1 and 2.")
         self.tick = 0
         self.motion = motion
         self.grade = GRADES[terrain]
@@ -79,7 +82,7 @@ class World:
         floor = pm.Segment(
             space.static_body, (-500, -500 * self.grade), (500, 500 * self.grade), 0.01
         )
-        floor.friction = 1.15
+        floor.friction = friction
         floor.collision_type = 1
         space.add(floor)
 
@@ -161,9 +164,18 @@ class World:
         ]
 
 
-def simulate(policy, seconds=15, terrain="flat", record=False):
-    motion = Motion(GRADES[terrain], seconds) if record else None
-    world = World(terrain, motion=motion)
+def simulate(
+    policy,
+    seconds=15,
+    terrain="flat",
+    record=False,
+    *,
+    friction=DEFAULT_FRICTION,
+    measure_motion=False,
+):
+    """Collect diagnostics independently of pose storage for slip-aware training."""
+    motion = Motion(GRADES[terrain], seconds) if record or measure_motion else None
+    world = World(terrain, motion=motion, friction=friction)
     frames = [world.frame()] if record else []
     effort = 0.0
     for tick in range(1, seconds * RATE + 1):

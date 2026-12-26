@@ -10,7 +10,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
 from .evolution import breed, diversity, initialize
-from .fitness import fitness
+from .fitness import fitness, slip_cost
 from .network import controller
 from .physics import GRADES, RATE, simulate
 
@@ -26,13 +26,16 @@ class Config(BaseModel):
     clock: bool = True
     method: Literal["mutation", "crossover", "random"] = "mutation"
     terrain: Literal["flat", "slope"] = "flat"
+    # Preserve the baseline's exact archived configuration when both are default.
+    slip_weight: float = Field(0.0, ge=0, le=1, exclude_if=lambda x: x == 0)
+    friction: float = Field(1.15, ge=0.1, le=2, exclude_if=lambda x: x == 1.15)
 
 
 def replay(genome, cfg, terrain):
     trace = []
     policy = controller(genome, clock=cfg.clock, trace=trace)
-    trial = simulate(policy, cfg.seconds, terrain, record=True)
-    return {
+    trial = simulate(policy, cfg.seconds, terrain, record=True, friction=cfg.friction)
+    result = {
         "terrain": terrain,
         "grade": GRADES[terrain],
         "fps": RATE,
@@ -44,8 +47,15 @@ def replay(genome, cfg, terrain):
         "seconds": trial.seconds,
         "fell": trial.fell,
         "effort": trial.effort,
-        "score": fitness(trial),
+        "score": fitness(trial, cfg.slip_weight),
     }
+    if cfg.slip_weight or cfg.friction != 1.15:
+        result.update(
+            friction=cfg.friction,
+            base_score=fitness(trial),
+            slip_cost=slip_cost(trial, cfg.slip_weight),
+        )
+    return result
 
 
 def generations(cfg, stop=None):
@@ -57,7 +67,14 @@ def generations(cfg, stop=None):
             if stop is not None and stop.is_set():
                 return
             policy = controller(g, clock=cfg.clock)
-            scores[i] = fitness(simulate(policy, cfg.seconds, cfg.terrain))
+            trial = simulate(
+                policy,
+                cfg.seconds,
+                cfg.terrain,
+                friction=cfg.friction,
+                measure_motion=cfg.slip_weight > 0,
+            )
+            scores[i] = fitness(trial, cfg.slip_weight)
         winner = scores.argmax()
         genome = pop[winner]
         yield {

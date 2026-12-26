@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from engine.train import Config, replay
+from experiments import friction
 from experiments.study import SEEDS, contrasts, design
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -115,12 +116,51 @@ def verify_study(data):
         check_stats(contrast, delta, label)
 
 
+def verify_traction(data):
+    """Re-run every frozen controller. No selection or genetic search here."""
+    configs = friction.design()
+    check(
+        data["evaluations"] == sum(cfg.population * cfg.generations for cfg in configs),
+        "Friction budget mismatch",
+    )
+    check(
+        data["frictions"] == list(friction.FRICTIONS)
+        and data["weights"] == list(friction.WEIGHTS)
+        and data["seeds"] == friction.SEEDS,
+        "Unexpected friction conditions",
+    )
+    for cfg, run in zip(configs, data["runs"], strict=True):
+        label = f"Seed {cfg.seed}, penalty {cfg.slip_weight}"
+        check(
+            cfg == Config(**run["config"])
+            and (run["seed"], run["slip_weight"]) == (cfg.seed, cfg.slip_weight),
+            f"{label} configuration mismatch",
+        )
+        scores = run["best"]
+        check(
+            len(scores) == cfg.generations
+            and run["generation"] == scores.index(max(scores)) + 1,
+            f"{label} wrong winner",
+        )
+        for mu, saved in zip(friction.FRICTIONS, run["surfaces"], strict=True):
+            actual = friction.evaluate_surface(run["genome"], cfg, mu)
+            check(saved == actual, f"{label} replay mismatch at friction {mu}")
+            if mu == cfg.friction:
+                check(
+                    actual["score"] == max(scores), f"{label} training score mismatch"
+                )
+    for key, expected in friction.analyze(data["runs"]).items():
+        check(data[key] == expected, f"Friction study mismatch in {key}")
+
+
 def main():
     def read(name):
         return json.loads((ROOT / name).read_text())
 
     verify_study(read("experiments/study.json"))
     print("Verified 30 study records, six outcome summaries and 27 paired comparisons.")
+    verify_traction(read("experiments/friction.json"))
+    print("Verified all 60 friction replays, summaries and paired decisions.")
     verify_example(read("web/public/example.json"), read("experiments/results.json"))
     print(
         "Replayed all 20 example winners exactly and matched the seed 104 benchmark on both terrains."

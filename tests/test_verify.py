@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from engine.train import Config, replay
-from experiments.verify import ROOT, verify_example, verify_study
+from experiments.verify import ROOT, verify_example, verify_study, verify_traction
 
 
 def test_detects_mismatched_example_activations():
@@ -40,3 +40,10 @@ def test_rejects_reversed_even_when_numerically_consistent():
     pair["wins"] = pair["n"] - pair["wins"] - pair["ties"]
     with pytest.raises(ValueError, match="contrast labels or direction"):
         verify_study(study)
+
+
+def test_detects_altered_surface_outcome():
+    data = json.loads((ROOT / "experiments/friction.json").read_text())
+    data["runs"][0]["surfaces"][0]["distance"] += 1
+    with pytest.raises(ValueError, match="replay mismatch at friction 0.75"):
+        verify_traction(data)
