@@ -23,6 +23,14 @@ Open **[localhost:8000](http://127.0.0.1:8000)**. The launcher creates a project
 3. Choose **New run**. Change the seed, method, population, timing inputs or terrain. Watch each generation's winner arrive, switch the chart from fitness to diversity, and reopen saved runs in **History**.
 4. Open **Experiments** to compare all three algorithms with timing inputs enabled or disabled. These results come from the recorded study and stay separate from your local runs.
 
+## Does the robot slip less?
+
+Open **Experiments → Gait & friction** or [jump to the paired viewer](http://127.0.0.1:8000/#friction) after launch. Pick a seed, pause the replays and switch surfaces. You are watching the same two controllers handle a change of grip. To train your own comparison, keep the seed fixed and change **Slip weight** from 0 to 0.5 in New run.
+
+In [16,000 new scored trials](docs/friction.md), the penalty cut median slip by **11.3% on the training floor** while retaining median progress. Only seven of ten seed pairs met all the individual goals. The gain shrank to 2.5% on the lower-friction floor. On the higher-friction floor, seven of ten penalized robots stalled. The original score remains the default.
+
+![Synchronized comparison of controllers evaluated at the same floor friction](docs/traction.png)
+
 ## What changed through evolution?
 
 In the example, the first generation's best robot travelled **2.36 units**. The twentieth generation's winner travelled **13.51**. That example is seed 104 from the [original benchmark](docs/experiment.md). Its best controller first appeared in generation 16.
@@ -49,7 +57,7 @@ python -m engine.train --method crossover --seed 104 --no-clock
 python -m experiments.verify
 ```
 
-The CLI logs each run in `runs/<id>/`. The verifier checks the example and study in memory. To repeat the full research comparison in a clean checkout, follow the [experiment instructions](docs/experiments.md). Reproduction commands regenerate tracked data files.
+The CLI logs each run in `runs/<id>/`. The verifier checks the example and both studies in memory. Use `python -m experiments.friction` to repeat the paired gait experiment in a fresh run directory. To repeat the full research comparison in a clean checkout, follow the [experiment instructions](docs/experiments.md). Reproduction commands regenerate tracked data files.
 
 ## How it fits together
 
@@ -62,6 +70,7 @@ The CLI logs each run in `runs/<id>/`. The verifier checks the example and study
 | Start here | What you will learn |
 | --- | --- |
 | [Lab notebook](docs/guide.md) and [interview walkthrough](docs/interview.md) | Build the controller, trace a trial and explain the trade-offs |
+| [Friction protocol](docs/friction-protocol.md) and [outcomes](docs/friction.md) | Compare slip and progress while keeping the evaluation budget fixed |
 | [Research](docs/research.md) and [motion](docs/motion.md) | Network equations, clock ablation, diversity, slip and support |
 | [Architecture](docs/architecture.md), [API](docs/api.md) and [rendering](docs/renderer.md) | Follow data from the physics solver to the screen |
 | [Decisions](docs/decisions.md), [progress](docs/progress.md) and [roadmap](ROADMAP.md) | Understand prior failures, tests and remaining research questions |

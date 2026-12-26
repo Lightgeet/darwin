@@ -43,3 +43,11 @@ python -m experiments.verify
 This is a consistency check. It cannot reconstruct all 24,000 candidate evaluations from aggregate data or prove that the published genomes were optimal. To rerun the complete comparison, follow the [study instructions](experiments.md) in a fresh checkout. Exact replay may differ across CPU architectures, physics libraries or numerical environments. If a mismatch occurs, record the first reported difference and compare package versions before drawing conclusions.
 
 **Interview question.** How could the chart and inspector both be accurate while a scientific conclusion is wrong? A correctly plotted winner may exploit the objective. Compare a baseline, inspect actual contact behavior and test on held-out terrain before describing what the robot learned.
+
+## When a slip cost helps
+
+We kept the original fitness as the default and added an opt-in penalty. The [protocol](friction-protocol.md) fixed the budgets, thresholds and floors before training. On the training floor the penalty reduced median slip while retaining progress. At low grip the reduction was too small. At high grip many champions stayed planted, so a small slip measurement could be misleading. The [full results](friction.md) include uncertainty and examples where the trade-off failed.
+
+The dashboard labels the two objectives and shows the raw physical measurements side by side. Comparing the two adjusted fitness scores would reward one group for using a different formula. The next design should require a minimum absolute distance as well as a relative comparison.
+
+To preserve old runs, the default fields are omitted from serialized configurations. A missing weight means zero, and a missing friction coefficient means 1.15. New recordings with non-default values include a score breakdown. The browser checks it against measured slip. The read-only verifier now replays all 20 friction-study champions on all three floors and checks the published comparisons.

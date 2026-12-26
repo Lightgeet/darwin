@@ -72,6 +72,6 @@ We use a population denominator here because every current controller is observe
 
 [Physics](../engine/physics.py) measures the winning behavior without feeding these diagnostics into [fitness](../engine/fitness.py). See the [motion guide](motion.md) for how each signal is measured and how to inspect a motor decision in the dashboard.
 
-Large sustained displacement plus repeated support changes is stronger evidence for locomotion than a single high score. Substantial slip or airtime makes a claim of human-like walking inappropriate. A future test could change friction without retraining to check sensitivity to traction.
+Large sustained displacement plus repeated support changes is stronger evidence for locomotion than a single high score. Substantial slip or airtime makes a claim of human-like walking inappropriate. The [friction study](friction.md) subsequently tested both higher and lower grip without retraining.
 
-**Interview question.** Why leave these metrics out of fitness for now? Adding a slip penalty changes the objective. Measuring slip first makes it possible to design a later experiment that changes only the penalty and checks its effect on both distance and contact behavior.
+**Interview question.** Why leave these metrics out of the first study’s fitness? Adding a slip penalty changes the objective. Measuring slip first makes it possible to design a later experiment that changes only the penalty and checks its effect on both distance and contact behavior.

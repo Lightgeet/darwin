@@ -49,3 +49,9 @@ for terrain in ("flat", "slope"):
 ```
 
 In the release environment the distances are 13.51 and 11.48 units, and both trials finish upright. To test your own run, load its `config.json` and read each line of `generations.jsonl` as an individual row. Keep the original clock setting when testing terrain transfer so only the ground changes.
+
+## Explain a misleading result
+
+Open **Experiments → Gait & friction**. Choose seed 304 and the training floor. The penalty winner keeps almost all the distance with less slip. Now select seed 303. Slip falls much more, while distance falls from 14.14 to 4.82 units.
+
+Switch to high friction and inspect all ten pairs. The median slip is low but seven penalty winners stalled. A robot standing still barely slides. Ask yourself what the acceptance rule was missing. An absolute minimum for progress would keep an almost stationary baseline from setting an easy target. Read the [precommitted criteria](friction-protocol.md) before proposing a new rule, and use fresh seeds to evaluate it.

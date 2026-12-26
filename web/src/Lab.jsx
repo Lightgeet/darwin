@@ -443,6 +443,12 @@ export default function Lab({ run, index, choose, live }) {
                 </strong>
               </div>
             </div>
+            {(c.slip_weight ?? 0) > 0 && (
+              <div className="line" style={{ marginBottom: 16 }}>
+                <small>Base fitness {num(r.base_score)}</small>
+                <small>Slip cost {num(r.slip_cost)}</small>
+              </div>
+            )}
             <Fitness rows={rows} index={index} choose={choose} />
           </section>
           <section className="panel settings">
@@ -465,6 +471,8 @@ export default function Lab({ run, index, choose, live }) {
                     }
                   : {}),
                 Clock: c.clock === false ? "Off" : "On",
+                "Floor friction": c.friction ?? 1.15,
+                "Slip weight": c.slip_weight ?? 0,
                 "Trial duration": c.seconds + " seconds",
                 "Random seed": c.seed,
               }).map(([k, v]) => (

@@ -36,7 +36,14 @@ function Settings({ config, start }) {
   function submit(e) {
     e.preventDefault();
     const cfg = Object.fromEntries(new FormData(e.target));
-    for (const k of ["population", "seed", "generations", "seconds"])
+    for (const k of [
+      "population",
+      "seed",
+      "generations",
+      "seconds",
+      "friction",
+      "slip_weight",
+    ])
       cfg[k] = Number(cfg[k]);
     cfg.mutation = Number(cfg.mutation ?? 10) / 100;
     cfg.crossover_rate = Number(cfg.crossover_rate ?? 100) / 100;
@@ -59,17 +66,27 @@ function Settings({ config, start }) {
           ))}
         </select>
       </label>
-      <label>
-        Terrain
-        <select name="terrain" defaultValue={config.terrain}>
-          {Object.entries(terrain).map(([v, name]) => (
-            <option key={v} value={v}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
       <div className="fields">
+        <label>
+          Terrain
+          <select name="terrain" defaultValue={config.terrain}>
+            {Object.entries(terrain).map(([v, name]) => (
+              <option key={v} value={v}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Clock input
+          <select
+            name="clock"
+            defaultValue={config.clock === false ? "off" : "on"}
+          >
+            <option value="on">On · 1 Hz</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
         {[
           ["population", "Population", 4, 100],
           ["generations", "Generations", 1, 100],
@@ -92,20 +109,19 @@ function Settings({ config, start }) {
             />
           </label>
         ))}
-      </div>
-      <label>
-        Clock input
-        <select
-          name="clock"
-          defaultValue={config.clock === false ? "off" : "on"}
-        >
-          <option value="on">On · 1 Hz</option>
-          <option value="off">Off · mask both channels</option>
-        </select>
-      </label>
-      {method === "crossover" && (
         <label>
-          Crossover (% of offspring)
+          Random seed
+          <input
+            type="number"
+            name="seed"
+            min="0"
+            max="4294967295"
+            required
+            defaultValue={config.seed}
+          />
+        </label>
+        <label>
+          Crossover (%)
           <input
             name="crossover_rate"
             type="number"
@@ -113,24 +129,49 @@ function Settings({ config, start }) {
             max="100"
             step="any"
             defaultValue={100 * (config.crossover_rate ?? 1)}
+            disabled={method !== "crossover"}
             required
           />
         </label>
-      )}
-      <label>
-        Random seed
-        <input
-          type="number"
-          name="seed"
-          min="0"
-          max="4294967295"
-          required
-          defaultValue={config.seed}
-        />
-      </label>
+        <label>
+          Floor friction
+          <input
+            name="friction"
+            type="number"
+            min="0.1"
+            max="2"
+            step="any"
+            list="friction-choices"
+            defaultValue={config.friction ?? 1.15}
+            required
+          />
+          <datalist id="friction-choices">
+            <option value="0.75">Lower grip</option>
+            <option value="1.15">Standard</option>
+            <option value="1.55">Higher grip</option>
+          </datalist>
+        </label>
+        <label>
+          Slip weight
+          <input
+            name="slip_weight"
+            type="number"
+            min="0"
+            max="1"
+            step="any"
+            list="slip-choices"
+            defaultValue={config.slip_weight ?? 0}
+            required
+          />
+          <datalist id="slip-choices">
+            <option value="0">No penalty</option>
+            <option value="0.5">Study penalty</option>
+          </datalist>
+        </label>
+      </div>
       <p>
-        Use the same seed to compare methods from identical starting weights.
-        Training runs on your CPU.
+        Friction changes grip. Slip weight changes scoring. Compare 0 and 0.5
+        with the same seed and floor friction of 1.15.
       </p>
       <button className="btn primary">
         Start training <ChevronRight />
@@ -167,6 +208,9 @@ function HistoryList({ open }) {
               <small>
                 {count}/{c.generations} generations · {terrain[c.terrain]} ·{" "}
                 {id.slice(0, 7)}
+              </small>
+              <small>
+                Friction {c.friction ?? 1.15} · Slip weight {c.slip_weight ?? 0}
               </small>
             </div>
             <ChevronRight />
@@ -223,7 +267,7 @@ function Guide() {
         [
           ChartColumn,
           "Score a trial",
-          "Fitness starts with horizontal distance. Each second survived adds 0.05 points. A fall costs 1 point and motor activity carries a small penalty. A robot can score well by hopping or sliding.",
+          "Fitness starts with horizontal distance. Each second survived adds 0.05 points. A fall costs 1 point and motor activity carries a small penalty. An optional slip cost reduces the reward for sliding. Compare contact slip with second-half distance to see whether the robot kept moving.",
         ],
         [
           Shuffle,
@@ -250,7 +294,7 @@ function Guide() {
   );
 }
 function App() {
-  const [tab, show] = useState(0),
+  const [tab, show] = useState(() => (location.hash === "#friction" ? 1 : 0)),
     [modal, toggle] = useState(null),
     [run, set] = useState(null),
     [idx, select] = useState(null),

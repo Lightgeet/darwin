@@ -58,6 +58,8 @@ Omitted fields inherit the [engine defaults](../engine/train.py). An empty objec
 
 `crossover_rate` is the probability from 0 to 1 that a non-elite child mixes two parents in crossover mode. The mutation probability applies to each parameter. Random search ignores both probabilities. Set the JSON boolean `clock` to `false` to mask the two periodic inputs for training and replay. The dashboard shows probabilities as percentages. Send 0.1 over the API for 10%.
 
+Two optional fields control traction. `friction` sets the floor coefficient from 0.1 to 2, default 1.15. `slip_weight` sets the [slip penalty](motion.md) from 0 to 1, default 0. These are direct values in both the API and the dashboard. A default-valued field may be absent from the saved configuration or server response. Use `--friction` and `--slip-weight` for the CLI.
+
 | Event type | Fields | What the client does |
 | --- | --- | --- |
 | `started` | `id`, `config` | Store the run ID and resolved settings. |
@@ -113,6 +115,7 @@ Frame zero is the starting pose. Frame `i` occurs at `i / fps` seconds. Recordin
 
 - `activations[i]` contains eight inputs, twelve hidden activations and two motor outputs, in that order. Each value is rounded to six decimal places. The last pose has no outgoing command, so there is one fewer activation vector than frames.
 - `motion` contains `airborne_fraction`, `both_contact_fraction`, `support_switches`, `slip_speed` and `late_distance`. Slip is JSON `null` when no contacts were sampled. See the [measurement guide](motion.md).
+- Runs with a nonstandard floor or a positive slip weight include `friction`, `base_score` and `slip_cost` in each winner's replay. The training score equals `base_score - slip_cost`. For runs using both defaults, the original `score` is the base score and the cost is zero.
 - Earlier saved rows may omit `diversity`, `activations` or `motion`. Keep absent values distinct from measured zero. Older configurations inherit the default enabled clock and full crossover rate when read.
 
 ## Find saved runs
@@ -122,5 +125,6 @@ Frame zero is the starting pose. Frame `i` occurs at `i / fps` seconds. Recordin
 | `GET /api/health` | `status` and a boolean `training` flag |
 | `GET /api/runs` | Newest first by log modification time. Each item has `id`, `config` and `count` of complete generations. |
 | `GET /api/runs/{id}` | `id`, `config` and `rows`. Unknown or invalid IDs return HTTP 404. |
+| `GET /api/traction/{seed}?friction=1.15` | Two replays from the archived genomes, original objective first and slip penalty second. Each includes `frames`, `fps`, `grade`, `seconds` and `fell`. Unsupported seeds or surfaces return HTTP 404. A local simulation mismatch with the archived measurements returns HTTP 409. |
 
 The [worker](../api/worker.py) runs the same training loop as the CLI in a separate process. CPU-heavy physics can continue while the server answers requests. The engine writes `runs/<id>/config.json` and appends to `generations.jsonl` after every generation. The [server](../api/main.py) streams each completed line once, skipping unfinished writes. The history endpoint can also read CLI runs created from the repository root. It ignores benchmark subdirectories and runs without a complete generation. Logs stay on the local filesystem and are ignored by Git.

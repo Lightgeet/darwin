@@ -2,8 +2,29 @@ import React, { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import study from "../../experiments/study.json";
 import { methods } from "./Lab.jsx";
+import Traction from "./Traction.jsx";
 
 export default function Experiments({ repo }) {
+  const [traction, choose] = useState(location.hash === "#friction");
+  return (
+    <article className={traction ? "traction" : ""}>
+      <div className="line study-tabs">
+        <h1>Experiments</h1>
+        <div className="toggle">
+          <button aria-pressed={!traction} onClick={() => choose(false)}>
+            Search & timing
+          </button>
+          <button aria-pressed={traction} onClick={() => choose(true)}>
+            Gait & friction
+          </button>
+        </div>
+      </div>
+      {traction ? <Traction repo={repo} /> : <Timing repo={repo} />}
+    </article>
+  );
+}
+
+function Timing({ repo }) {
   const [slope, set] = useState(false);
   const [clock, timing] = useState(true);
   const metric = slope ? "slope_distance" : "distance";
@@ -20,8 +41,7 @@ export default function Experiments({ repo }) {
     ...study.runs.flatMap((r) => [r.distance, r.slope_distance]).map(Math.abs),
   );
   return (
-    <article>
-      <h1>Experiments</h1>
+    <>
       <p>
         We trained 30 populations on flat ground, with 800 evaluations each. For
         each seed we selected the highest-fitness controller from the entire
@@ -123,6 +143,6 @@ export default function Experiments({ repo }) {
           Read the full experiment <ArrowUpRight />
         </a>
       </section>
-    </article>
+    </>
   );
 }

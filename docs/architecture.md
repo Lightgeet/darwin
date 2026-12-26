@@ -67,3 +67,9 @@ The [API guide](api.md) explains startup, messages and the on-disk format. A sav
 - **Why save the genome as well as the poses?** Poses let viewers replay a past result. A genome can generate new decisions when the environment changes.
 - **Why does 4× playback leave fitness unchanged?** Trace the control path from the replay slider to Canvas and check which process owns the solver.
 - **What would you test first after changing the robot?** Run the [engine tests](../tests/test_engine.py), [motion tests](../tests/test_motion.py) and [research tests](../tests/test_research.py). Compare new results against the existing baseline under matched budgets. Record changed physics settings alongside new results.
+
+## Comparing grip with frozen controllers
+
+[The friction experiment](friction.md) adds a second route from the browser to the simulator. Selecting a pair in Experiments requests [two replays](../api/traction.py) by seed and floor coefficient. The API reads the two stored genomes, runs them on the selected surface and checks elapsed time, distance, falls and motion diagnostics against the recorded results. If the measurements disagree beyond tolerance the server returns HTTP 409 so the UI can distinguish an unavailable replay from the published numbers. No evolution job is started. Both views use the same simulated clock. A shorter trial holds its final pose.
+
+During new training, a positive slip weight enables the contact observer for each candidate. Candidate scoring collects the measurements without keeping all poses. The winner is replayed with pose and neural recording as before. This saves memory while preserving the exact observation and action sequence.

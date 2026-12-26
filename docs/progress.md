@@ -34,3 +34,13 @@ The [verification command](decisions.md) checks recorded evidence without changi
 Agent 1 added the read-only evidence verifier, its regression tests and the decision record. Agent 2 added the Windows launcher, architecture walkthrough and updated API reference. Cross-review caught a comparison whose labels could be reversed without changing the numbers, and a possible Python version mismatch at startup. The verifier now checks contrast direction and group order. The launcher checks for Python 3.14 before installing dependencies.
 
 The Windows launcher passed a clean install and a subsequent launch with cached dependencies. The final suite passed 27 Python tests and nine frontend tests. The production build and Ruff checks passed. The evidence verifier reproduced all 20 example winners, matched seed 104 on both terrains, and checked 30 study records, six group summaries and 27 paired comparisons. The original pilot and first benchmark data remain unchanged.
+
+## Gait and friction
+
+[Protocol](friction-protocol.md) · [Results](friction.md) · [Data](../experiments/friction.json)
+
+- The AI researcher added the capped cost, paired study runner, statistical comparisons and tests. The physics engineer added adjustable ground friction, measurements without pose capture, dashboard training controls and historical replay validation.
+- Each reviewed the other's changes. The physics review reproduced the 60 outcomes and 33 paired intervals. The research review found that an inconsistent cost could pass historical validation. The corrected validator accepted all 400 recorded winners and rejected 20 corrupted records.
+- The supervisor committed the acceptance criteria before training, integrated the side-by-side replay API and viewer and independently retrained both arms across ten seeds. The entire 16,000-evaluation output matched the study JSON. In Chrome the viewer matched the endpoint distances for all 30 pairs and passed checks at five widths. New training, history, cancellation and the older timing study still worked.
+- Final checks passed 63 Python tests, ten Node tests, lint, formatting, production build and the evidence verifier. The existing Starlette warning remains.
+- Median slip fell 11.3% on the training floor. On low grip it fell only 2.5%. Seven of ten penalized controllers stalled at high grip. The original objective remains the default. The next research question is whether training across multiple friction levels helps, with an absolute progress requirement.

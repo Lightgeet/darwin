@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from api.traction import router as traction_router
 from api.worker import train
 from engine.train import Config
 
@@ -25,6 +26,7 @@ SLOT = Lock()
 CTX = multiprocessing.get_context("spawn")
 logger = logging.getLogger(__name__)
 app = FastAPI(title="DARWIN")
+app.include_router(traction_router)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
 
